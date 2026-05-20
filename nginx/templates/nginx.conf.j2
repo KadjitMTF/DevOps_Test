@@ -1,0 +1,30 @@
+events {
+    worker_connections 1024;
+}
+
+http {
+    server {
+        listen {{ SERVER_PORT | default(80) }};
+        server_name {{ SERVER_NAME | default(nginx) }};
+
+        location / {
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Forwarded-Host $host;
+
+            if ($http_x_internal_proxy = "true") {
+                set $xff $proxy_add_x_forwarded_for;
+            }
+            if ($http_x_internal_proxy != "true") {
+                set $xff $remote_addr;
+            }
+
+            proxy_set_header X-Forwarded-For $xff;
+
+            # Помечаем запрос как прошедший через внутренний прокси
+            proxy_set_header X-Internal-Proxy "true";
+
+            # Проксируем на nginx2
+            proxy_pass {{ PROXY_PASS | default('http://172.20.0.100') }};
+        }
+    }
+}
