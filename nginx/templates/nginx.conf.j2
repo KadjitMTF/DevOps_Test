@@ -3,6 +3,15 @@ events {
 }
 
 http {
+    upstream backend {        
+        server app:5000;
+        {% for i in range(1, 4) %}
+        {% if 'nginx' ~ i != SERVER_NAME %}
+        server nginx{{ i }}:80 backup;
+        {% endif %}
+        {% endfor %}
+    }
+
     server {
         listen {{ SERVER_PORT | default(80) }};
         server_name {{ SERVER_NAME | default(nginx) }};
@@ -23,8 +32,7 @@ http {
             # Помечаем запрос как прошедший через внутренний прокси
             proxy_set_header X-Internal-Proxy "true";
 
-            # Проксируем на nginx2
-            proxy_pass {{ PROXY_PASS | default('http://172.20.0.100') }};
+            proxy_pass http://backend;
         }
     }
 }
