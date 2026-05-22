@@ -1,22 +1,26 @@
 version: '3.8'
 
 services:
-  flask-app:
-    build: ./app
+  load_balancer:
+    container_name: load_balancer
+    image: nginx:latest
+    ports: 
+      - 80:80
+    volumes: 
+      - ./nginx/conf/load_balancer.conf:/etc/nginx/nginx.conf
     networks:
       - app_net
-  
+
   nginx1:
     container_name: nginx1
     build: ./nginx
-    ports:
+    ports: 
       - 8081:80
     networks:
       - app_net
     environment:
       SERVER_NAME: nginx1
       SERVER_PORT: 80
-      PROXY_PASS: "http://172.20.0.102" #Проксируем на 2
     depends_on:
       - flask-app
 
@@ -24,7 +28,7 @@ services:
   nginx2:
     container_name: nginx2
     build: ./nginx
-    ports:
+    ports: 
       - 8082:80
     networks:
       - app_net
@@ -37,7 +41,7 @@ services:
   nginx3:
     container_name: nginx3
     build: ./nginx
-    ports:
+    ports: 
       - 8083:80
     networks:
       - app_net
@@ -47,9 +51,12 @@ services:
     depends_on:
       - flask-app
 
+  flask-app:
+    build: ./app
+    container_name: app
+    networks:
+      - app_net
+
 networks:
   app_net:
     driver: bridge
-    ipam:
-      config:
-        - subnet: 172.20.0.0/24
